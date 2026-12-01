@@ -1,3 +1,5 @@
+'use client'
+
 import { createContext, useContext, useEffect, useState } from 'react'
 import de from './locales/de.json'
 import en from './locales/en.json'
@@ -19,7 +21,8 @@ function initialLanguage() {
 }
 
 export function LocaleProvider({ children }) {
-  const [lang, setLang] = useState(initialLanguage)
+  const [lang, setLang] = useState('de')
+  useEffect(() => { setLang(initialLanguage()) }, [])
   const t = messages[lang]
   useEffect(() => {
     document.documentElement.lang = lang

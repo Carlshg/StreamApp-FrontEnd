@@ -1,4 +1,4 @@
-# StreamApp · Frontend
+# StreamApp · Next.js-Frontend
 
 Ein kleiner Filmkatalog mit Suche, regionalen Streaming-Anbietern und einer persönlichen Watchlist. Gäste können Filme suchen. Nach der Anmeldung erscheint „Merken“. Die gespeicherten Filme sind mit demselben Konto auch auf einem anderen Gerät verfügbar.
 
@@ -11,11 +11,19 @@ npm ci
 npm run dev
 ```
 
-Öffne [localhost:5173](http://localhost:5173). Vite verarbeitet die React-Komponenten mit JSX, lädt Änderungen beim Entwickeln nach und leitet lokale Anfragen an `/api` zu Spring auf Port 8080 weiter. Mit `npm run build` erzeugt es die statischen Dateien in `dist/`.
+Öffne [localhost:3000](http://localhost:3000). Next.js leitet `/api` an Spring Boot auf Port 8080 weiter. Der Browser verwendet für Anmeldung und Watchlist dieselbe Adresse wie für die Oberfläche. Bei abweichender Backend-Adresse setze `BACKEND_URL` vor dem Dev-Start oder vor dem Build.
+
+Für den Produktionsmodus:
+
+```sh
+npm run build
+npm start
+```
 
 ## Aufbau
 
-- `src/main.jsx` verbindet Katalog, Konto und Watchlist. `Catalog.jsx` zeichnet die Filmliste, `Dialogs.jsx` enthält Filmdetails und Anmeldung.
+- Der App Router hat zwei Seiten: `src/app/page.jsx` für den Katalog (`/`) und `src/app/watchlist/page.jsx` für die persönliche Watchlist (`/watchlist`).
+- `src/app/layout.jsx` bindet das gemeinsame Layout ein. `src/AppShell.jsx` verwaltet Sitzung und Navigation. `src/MovieGuide.jsx` zeigt die Filmliste, `src/Dialogs.jsx` Filmdetails und Konto.
 - Das Layout steht in `src/style.css`. Kopfzeile, Suche, Filmzeilen und Formulare verwenden Flexbox.
 - `src/watchlist.js` liest und ändert die Watchlist über die angemeldete Sitzung. Alte Browserlisten werden keinem Konto automatisch zugeordnet.
 - Die UI-Texte für Deutsch und Englisch liegen in `src/locales/`. Die Sprache ist unabhängig vom Angebotsland.

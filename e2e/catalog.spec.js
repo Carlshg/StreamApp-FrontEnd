@@ -25,6 +25,7 @@ async function logout(page) {
 test('Gast kann suchen und das Land wechseln, auch mit alter Browser-Watchlist', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('streamapp.watchlist.v1', '["blaue-stunde"]'))
   await page.goto('/#watchlist')
+  await expect(page).toHaveURL(/\/watchlist$/)
   await expect(page.getByRole('heading', { name: 'Filme entdecken' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Zur Watchlist/ })).toHaveCount(0)
@@ -44,6 +45,7 @@ test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser',
   await account(page, first, true)
   await page.getByRole('button', { name: 'Zur Watchlist hinzufügen · Blaue Stunde' }).click()
   await page.getByRole('link', { name: 'Watchlist' }).click()
+  await expect(page).toHaveURL(/\/watchlist$/)
   await expect(page.locator('.movies li')).toHaveCount(1)
   await logout(page)
   await account(page, email(), true)
@@ -67,4 +69,17 @@ test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser',
     await expect(next.getByText('Your watchlist is empty')).toBeVisible()
     expect(await next.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   } finally { await fresh.close() }
+})
+
+test('Direkte Seitenaufrufe übernehmen die gespeicherte Sprache ohne Hydrierungsfehler', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.addInitScript(() => localStorage.setItem('streamapp.lang', 'en'))
+  await page.goto('/watchlist')
+  await expect(page.getByRole('heading', { name: 'Discover films' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('link', { name: 'Discover' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('button', { name: 'Blue Hour', exact: true })).toBeVisible()
+  expect(errors).toEqual([])
 })

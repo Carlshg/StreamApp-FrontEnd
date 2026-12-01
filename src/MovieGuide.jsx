@@ -1,58 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+'use client'
+
+import { useEffect, useState } from 'react'
 import { CountrySelect, MovieList, RequestStatus } from './Catalog'
-import { MovieDialog, ProfileDialog } from './Dialogs'
+import { MovieDialog } from './Dialogs'
+import { useGuide } from './AppShell'
 import { useResource } from './api'
-import { useWatchlist } from './watchlist'
-import { LocaleProvider, useLocale } from './i18n'
-import './style.css'
+import { useLocale } from './i18n'
 
-function App() {
-  const profile = useResource('/api/users/me')
-  const channel = useRef(null)
-  useEffect(() => {
-    const updates = new BroadcastChannel('streamapp-session')
-    channel.current = updates
-    updates.onmessage = profile.retry
-    function restore(event) { if (event.persisted) profile.retry() }
-    window.addEventListener('pageshow', restore)
-    return () => { updates.close(); window.removeEventListener('pageshow', restore) }
-  }, [profile.retry])
-
-  function accountChanged() {
-    profile.retry()
-    channel.current?.postMessage('changed')
-  }
-
-  return <Guide key={profile.data?.id || 'guest'} profile={profile} accountChanged={accountChanged} />
-}
-
-function Guide({ profile, accountChanged }) {
-  const { lang, t, changeLanguage } = useLocale()
-  const user = profile.data
-  const [country, setCountry] = useState('DE')
-  const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
+export function MovieGuide({ showWatchlist = false }) {
+  const { lang, t } = useLocale()
+  const { user, watch, country, setCountry, query, setQuery } = useGuide()
+  const [search, setSearch] = useState(query)
   const [number, setNumber] = useState(1)
   const [selected, setSelected] = useState(null)
-  const [editing, setEditing] = useState(false)
-  const [hash, setHash] = useState(() => window.location.hash)
-  const savedPage = Boolean(user && hash === '#watchlist')
-  const watch = useWatchlist(user, country, lang, profile.retry)
+  const savedPage = showWatchlist && Boolean(user)
   const params = new URLSearchParams({ country, lang, q: search, page: number })
   const catalog = useResource(savedPage ? null : '/api/catalog?' + params)
   const resource = savedPage ? watch : catalog
   const movies = savedPage ? watch.data : catalog.data?.movies
-
-  useEffect(() => {
-    function navigate() {
-      setHash(window.location.hash)
-      setNumber(1)
-      setSelected(null)
-    }
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => { setSearch(query.trim()); setNumber(1) }, 250)
@@ -62,18 +27,6 @@ function Guide({ profile, accountChanged }) {
   function chooseCountry(code) { setCountry(code); setNumber(1) }
 
   return <>
-    <header className="row">
-      <strong>StreamApp</strong>
-      <nav className="row" aria-label={t.nav}>
-        <a href="#entdecken" aria-current={!savedPage ? 'page' : undefined}>{t.discover}</a>
-        {user && <a href="#watchlist" aria-current={savedPage ? 'page' : undefined}>{t.watchlist}</a>}
-      </nav>
-      <select aria-label={t.lang} value={lang} onChange={event => changeLanguage(event.target.value)}>
-        <option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option>
-      </select>
-      <button onClick={() => setEditing(true)}>{user?.name || t.login}</button>
-    </header>
-
     <main>
       <h1>{savedPage ? t.watchTitle : t.discoverTitle}</h1>
       <div className="row">
@@ -103,9 +56,5 @@ function Guide({ profile, accountChanged }) {
     </main>
     {selected && <MovieDialog movie={selected} country={country} onCountry={chooseCountry}
       watchlist={user ? watch : null} onClose={() => setSelected(null)} />}
-    {editing && <ProfileDialog profile={profile} onClose={() => setEditing(false)}
-      onSaved={() => { setEditing(false); accountChanged() }} />}
   </>
 }
-
-createRoot(document.getElementById('root')).render(<LocaleProvider><App /></LocaleProvider>)
