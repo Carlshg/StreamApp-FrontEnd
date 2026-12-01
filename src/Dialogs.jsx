@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CountrySelect, Cover, RequestStatus } from './Catalog'
+import { CountrySelect, Cover, RequestStatus, WatchButton } from './Catalog'
 import { useLocale } from './i18n'
 import { request, useResource } from './api'
 
@@ -14,7 +14,7 @@ function Dialog({ title, children, onClose }) {
 
   return <dialog ref={ref} aria-label={title} onCancel={onClose}
     onClick={event => { if (event.target === event.currentTarget) onClose() }}>
-    <div className="dialog-inner">
+    <div>
       <button className="close" onClick={onClose} aria-label={t.close}>×</button>
       {children}
     </div>
@@ -24,26 +24,24 @@ function Dialog({ title, children, onClose }) {
 export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
   const { t, lang } = useLocale()
   const detail = useResource('/api/movies/' + encodeURIComponent(movie.id) + '?country=' + country + '&lang=' + lang)
-  const saved = watchlist.ids.includes(movie.id)
   return <Dialog title={movie.title} onClose={onClose}>
     <Cover className="detail-cover" movie={movie} />
-    <div className="dialog-body">
-      <p className="movie-meta">{[movie.year, detail.data?.genre || movie.genre].filter(Boolean).join(' · ')}</p>
+    <div>
+      <p>{[movie.year, detail.data?.genre || movie.genre].filter(Boolean).join(' · ')}</p>
       <h2>{movie.title}</h2>
-      <div className="detail-actions">
-        <button className="action" aria-pressed={saved} onClick={() => watchlist.toggle(movie.id)}>
-          {saved ? t.remove : t.add}
-        </button>
+      <div className="row">
+        <WatchButton movie={movie} watchlist={watchlist} />
         <CountrySelect country={country} onChange={onCountry} />
       </div>
+      {watchlist?.failed && <p role="alert">{t.watchError}</p>}
       {detail.loading || detail.error ? <RequestStatus resource={detail} /> : <>
         <p>{detail.data.description}</p>
         <h3>{t.providers}</h3>
-        {detail.data.offers.length ? <ul className="offers">
+        {detail.data.offers.length ? <ul>
           {detail.data.offers.map(offer => <li key={offer.provider + ':' + offer.kind}>
-            <span>{offer.provider}</span><span className="offer-kind">{t[offer.kind]}</span>
+            {offer.provider} · {t[offer.kind]}
           </li>)}
-        </ul> : <p className="muted">{t.noOffers}</p>}
+        </ul> : <p>{t.noOffers}</p>}
         <small>{movie.source === 'tmdb' ? <>{t.availabilitySource} <a href="https://www.justwatch.com/">JustWatch</a> · {t.updated}</> : t.asOf} {new Date(detail.data.dataAsOf + 'T12:00:00Z').toLocaleDateString(lang, { timeZone: 'UTC' })}</small>
       </>}
     </div>
@@ -83,7 +81,7 @@ function AccountForm({ user, onSaved }) {
     }
   }
 
-  return <form className="dialog-body profile-form" onSubmit={event => { event.preventDefault(); send('submit') }}>
+  return <form className="profile-form" onSubmit={event => { event.preventDefault(); send('submit') }}>
     <h2>{user ? t.me : t[mode]}</h2>
     {user && <p>{user.email}</p>}
     {(user || register) && <label>{t.name}
@@ -100,8 +98,8 @@ function AccountForm({ user, onSaved }) {
       {register && <small>{t.passwordHelp}</small>}
     </>}
     {error && <p role="alert">{t[error]}</p>}
-    <div className="account-actions">
-      <button className="action" disabled={busy}>{busy ? t.working : user ? t.save : t[mode]}</button>
+    <div className="row">
+      <button disabled={busy}>{busy ? t.working : user ? t.save : t[mode]}</button>
       {user ? <button type="button" disabled={busy} onClick={() => send('logout')}>{t.logout}</button>
         : <button type="button" disabled={busy} onClick={() => {
           setMode(register ? 'login' : 'register')
@@ -116,7 +114,7 @@ export function ProfileDialog({ profile, onSaved, onClose }) {
   const { t } = useLocale()
   return <Dialog title={t.me} onClose={onClose}>
     {profile.loading || profile.error
-      ? <div className="dialog-body"><RequestStatus resource={profile} /></div>
+      ? <div><RequestStatus resource={profile} /></div>
       : <AccountForm user={profile.data} onSaved={onSaved} />}
   </Dialog>
 }

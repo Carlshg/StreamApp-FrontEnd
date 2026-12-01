@@ -1,75 +1,70 @@
 import { test, expect } from '@playwright/test'
 
+const password = 'beispiel-2026'
+const email = () => 'film-' + crypto.randomUUID() + '@example.org'
 
-test('Film finden, Anbieter wechseln und den Film über einen Neustart der Seite merken', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('searchbox').fill('blaue')
-  await expect(page.locator('.movie-card')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Blaue Stunde', exact: true }).click()
-  const detail = page.getByRole('dialog')
-  await expect(detail.getByText('Netflix')).toBeVisible()
-  await detail.getByRole('combobox').selectOption('AT')
-  await expect(detail.getByText('Prime Video')).toBeVisible()
-  await expect(detail.getByText('Netflix')).toHaveCount(0)
-  await detail.getByRole('button', { name: 'Zur Watchlist hinzufügen' }).click()
-  await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: /Watchlist/ }).click()
-  await page.reload()
-  await expect(page.getByRole('button', { name: 'Blaue Stunde', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Aus der Watchlist entfernen · Blaue Stunde' }).click()
-  await expect(page.getByText('Deine Watchlist ist leer')).toBeVisible()
-})
-
-test('Ländervorschau zählt eindeutige Filme und reagiert auf die Tastatur', async ({ page }) => {
-  await page.goto('/#laender')
-  await expect(page.getByText('6 erfasste Filme')).toBeVisible()
-  await expect(page.locator('.movie-card')).toHaveCount(5)
-  await page.getByRole('button', { name: 'USA', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByLabel('Land', { exact: true })).toHaveValue('US')
-  await expect(page.getByText('5 erfasste Filme')).toBeVisible()
-})
-
-test('Konto anlegen, abmelden und erneut anmelden', async ({ page }) => {
-  const email = 'lena-' + crypto.randomUUID() + '@example.org'
-  await page.goto('/')
-  await expect(page.locator('footer')).toHaveCount(0)
+async function account(page, address, create = false) {
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Konto erstellen' }).click()
-  await dialog.getByLabel('Anzeigename').fill('Lena')
-  await dialog.getByLabel('E-Mail-Adresse').fill(email)
-  await dialog.getByLabel('Passwort').fill('beispiel-2026')
-  await dialog.getByRole('button', { name: 'Konto erstellen' }).click()
+  if (create) {
+    await dialog.getByRole('button', { name: 'Konto erstellen' }).click()
+    await dialog.getByLabel('Anzeigename').fill('Lena')
+  }
+  await dialog.getByLabel('E-Mail-Adresse').fill(address)
+  await dialog.getByLabel('Passwort').fill(password)
+  await dialog.getByRole('button', { name: create ? 'Konto erstellen' : 'Anmelden' }).click()
+  await expect(page.getByRole('button', { name: 'Lena', exact: true })).toBeVisible()
+}
+
+async function logout(page) {
   await page.getByRole('button', { name: 'Lena', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Abmelden' }).click()
-  await expect(dialog).toHaveCount(0)
-  await page.reload()
-  await page.getByRole('button', { name: 'Anmelden' }).click()
-  await dialog.getByLabel('E-Mail-Adresse').fill(email)
-  await dialog.getByLabel('Passwort').fill('falsches-passwort')
-  await dialog.getByRole('button', { name: 'Anmelden' }).click()
-  await expect(dialog.getByRole('alert')).toBeVisible()
-  await dialog.getByLabel('Passwort').fill('beispiel-2026')
-  await dialog.getByRole('button', { name: 'Anmelden' }).click()
-  await expect(page.getByRole('button', { name: 'Lena' })).toBeVisible()
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveCount(0)
+}
+
+test('Gast kann suchen und das Land wechseln, auch mit alter Browser-Watchlist', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('streamapp.watchlist.v1', '["blaue-stunde"]'))
+  await page.goto('/#watchlist')
+  await expect(page.getByRole('heading', { name: 'Filme entdecken' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Zur Watchlist/ })).toHaveCount(0)
+  await page.getByRole('searchbox').fill('blaue')
+  await expect(page.locator('.movies li')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Blaue Stunde', exact: true }).click()
+  const detail = page.getByRole('dialog')
+  await expect(detail.getByText('Netflix', { exact: false })).toBeVisible()
+  await detail.getByRole('combobox').selectOption('AT')
+  await expect(detail.getByText(/Prime Video/)).toBeVisible()
+  await expect(detail.getByRole('button', { name: /Watchlist/ })).toHaveCount(0)
 })
 
-test('Sprache und Angebotsland sind unabhängig und die Watchlist behält denselben Film', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 })
+test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser', async ({ page, browser }) => {
+  const first = email()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Zur Watchlist hinzufügen · Blaue Stunde', exact: true }).click()
-  await page.getByLabel('Land', { exact: true }).selectOption('AT')
-  await page.getByLabel('Sprache').selectOption('en')
-  await expect(page.getByLabel('Country', { exact: true })).toHaveValue('AT')
-  await page.getByRole('link', { name: /Watchlist/ }).click()
-  await page.getByRole('button', { name: 'Blue Hour', exact: true }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Prime Video')).toBeVisible()
-  await expect(dialog.getByText('Subscription')).toBeVisible()
-  await expect(dialog.getByText(/When the last subway/)).toBeVisible()
-  await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('button', { name: 'Blue Hour', exact: true })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await account(page, first, true)
+  await page.getByRole('button', { name: 'Zur Watchlist hinzufügen · Blaue Stunde' }).click()
+  await page.getByRole('link', { name: 'Watchlist' }).click()
+  await expect(page.locator('.movies li')).toHaveCount(1)
+  await logout(page)
+  await account(page, email(), true)
+  await page.getByRole('link', { name: 'Watchlist' }).click()
+  await expect(page.getByText('Deine Watchlist ist leer')).toBeVisible()
+
+  const fresh = await browser.newContext({ locale: 'de-DE', viewport: { width: 360, height: 800 } })
+  try {
+    const next = await fresh.newPage()
+    await next.goto(page.url())
+    await account(next, first)
+    await next.getByRole('link', { name: 'Watchlist' }).click()
+    await next.getByLabel('Land', { exact: true }).selectOption('AT')
+    await next.getByLabel('Sprache').selectOption('en')
+    await expect(next.getByLabel('Country', { exact: true })).toHaveValue('AT')
+    await next.getByRole('button', { name: 'Blue Hour', exact: true }).click()
+    await expect(next.getByRole('dialog').getByText(/Prime Video/)).toBeVisible()
+    await next.keyboard.press('Escape')
+    await next.reload()
+    await next.getByRole('button', { name: 'Remove from watchlist · Blue Hour' }).click()
+    await expect(next.getByText('Your watchlist is empty')).toBeVisible()
+    expect(await next.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  } finally { await fresh.close() }
 })

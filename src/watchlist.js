@@ -1,39 +1,28 @@
 import { useEffect, useState } from 'react'
+import { request, useResource } from './api'
 
-const key = 'streamapp.watchlist.v1'
-
-function readIds() {
-  try {
-    const ids = JSON.parse(localStorage.getItem(key) || '[]')
-    return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === 'string'))] : []
-  } catch {
-    return []
-  }
-}
-
-export function useWatchlist() {
-  const [ids, setIds] = useState(readIds)
-  const [warning, setWarning] = useState(false)
-
+export function useWatchlist(user, country, lang, refreshSession) {
+  const params = new URLSearchParams({ country, lang })
+  const list = useResource(user ? '/api/watchlist?' + params : null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
-    function sync(event) {
-      if (event.key === key || event.key === null) setIds(readIds())
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [])
+    if (list.error === 401) refreshSession()
+  }, [list.error, refreshSession])
 
-  function toggle(id) {
-    const current = warning ? ids : readIds()
-    const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]
-    setIds(next)
+  async function toggle(id) {
+    if (!user || !list.data || busy) return
+    const saved = list.data.some(movie => movie.id === id)
+    setBusy(true)
+    setFailed(false)
     try {
-      localStorage.setItem(key, JSON.stringify(next))
-      setWarning(false)
-    } catch {
-      setWarning(true)
-    }
+      await request('/api/watchlist/' + encodeURIComponent(id), { method: saved ? 'DELETE' : 'PUT' })
+      list.retry()
+    } catch (error) {
+      if (error.status === 401) refreshSession()
+      else setFailed(true)
+    } finally { setBusy(false) }
   }
 
-  return { ids, toggle, warning }
+  return { ...list, busy, failed, toggle }
 }

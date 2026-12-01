@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export async function request(url, options = {}) {
   const response = await fetch(url, options)
@@ -15,6 +15,7 @@ export function useResource(url) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    if (!url) return
     const controller = new AbortController()
     request(url, { signal: controller.signal }).then(
       data => setResult({ url, attempt, data }),
@@ -26,5 +27,6 @@ export function useResource(url) {
   }, [url, attempt])
 
   const current = result?.url === url && result.attempt === attempt ? result : null
-  return { ...current, loading: !current, retry: () => setAttempt(n => n + 1) }
+  const retry = useCallback(() => setAttempt(n => n + 1), [])
+  return { ...current, loading: Boolean(url && !current), retry }
 }
