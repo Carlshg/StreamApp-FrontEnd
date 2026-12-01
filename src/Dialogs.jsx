@@ -28,7 +28,7 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
   return <Dialog title={movie.title} onClose={onClose}>
     <Cover className="detail-cover" movie={movie} />
     <div className="dialog-body">
-      <p className="movie-meta">{movie.year} · {movie.genre}</p>
+      <p className="movie-meta">{[movie.year, detail.data?.genre || movie.genre].filter(Boolean).join(' · ')}</p>
       <h2>{movie.title}</h2>
       <div className="detail-actions">
         <button className="action" aria-pressed={saved} onClick={() => watchlist.toggle(movie.id)}>
@@ -44,47 +44,71 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
             <span>{offer.provider}</span><span className="offer-kind">{t[offer.kind]}</span>
           </li>)}
         </ul> : <p className="muted">{t.noOffers}</p>}
-        <small>{t.asOf} {new Date(detail.data.dataAsOf + 'T12:00:00Z').toLocaleDateString(lang, { timeZone: 'UTC' })}</small>
+        <small>{movie.source === 'tmdb' ? <>{t.availabilitySource} <a href="https://www.justwatch.com/">JustWatch</a> · {t.updated}</> : t.asOf} {new Date(detail.data.dataAsOf + 'T12:00:00Z').toLocaleDateString(lang, { timeZone: 'UTC' })}</small>
       </>}
     </div>
   </Dialog>
 }
 
-function ProfileForm({ profile, onSaved }) {
+function AccountForm({ user, onSaved }) {
   const { t } = useLocale()
-  const [name, setName] = useState(profile?.name || '')
+  const [mode, setMode] = useState('login')
+  const [name, setName] = useState(user?.name || '')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
+  const register = mode === 'register'
 
-  async function submit(event) {
-    event.preventDefault()
-    if (!name.trim() || busy) return
+  async function send(action) {
+    if (busy) return
     setBusy(true)
-    setError(false)
+    setError('')
     try {
-      await request('/api/users/me', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim() }),
-      })
+      if (action === 'logout') {
+        await request('/api/auth/session', { method: 'DELETE' })
+      } else {
+        const data = user ? { name: name.trim() } : { email: email.trim(), password }
+        if (register) data.name = name.trim()
+        await request(user ? '/api/users/me' : '/api/auth/' + mode, {
+          method: user ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        })
+      }
       onSaved()
-    } catch {
-      setError(true)
+    } catch (failure) {
+      setError(failure.status === 401 ? 'wrongLogin' : failure.status === 409 ? 'emailInUse' : 'accountError')
       setBusy(false)
     }
   }
 
-  return <form className="dialog-body profile-form" onSubmit={submit}>
-      <h2>{t.me}</h2>
-      <p className="muted">{t.profileHelp}</p>
-      <label>{t.name}
-        <input value={name} onChange={event => setName(event.target.value)}
-          required maxLength={40} autoComplete="nickname" />
+  return <form className="dialog-body profile-form" onSubmit={event => { event.preventDefault(); send('submit') }}>
+    <h2>{user ? t.me : t[mode]}</h2>
+    {user && <p>{user.email}</p>}
+    {(user || register) && <label>{t.name}
+      <input required maxLength={40} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} />
+    </label>}
+    {!user && <>
+      <label>{t.email}
+        <input required type="email" autoComplete="username" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} />
       </label>
-      {error && <p role="alert">{t.saveFailed}</p>}
-      <button className="action" type="submit" disabled={!name.trim() || busy}>
-        {busy ? t.saving : t.save}
-      </button>
+      <label>{t.password}
+        <input required type="password" autoComplete={register ? 'new-password' : 'current-password'}
+          minLength={register ? 8 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} />
+      </label>
+      {register && <small>{t.passwordHelp}</small>}
+    </>}
+    {error && <p role="alert">{t[error]}</p>}
+    <div className="account-actions">
+      <button className="action" disabled={busy}>{busy ? t.working : user ? t.save : t[mode]}</button>
+      {user ? <button type="button" disabled={busy} onClick={() => send('logout')}>{t.logout}</button>
+        : <button type="button" disabled={busy} onClick={() => {
+          setMode(register ? 'login' : 'register')
+          setPassword('')
+          setError('')
+        }}>{register ? t.login : t.register}</button>}
+    </div>
   </form>
 }
 
@@ -93,6 +117,6 @@ export function ProfileDialog({ profile, onSaved, onClose }) {
   return <Dialog title={t.me} onClose={onClose}>
     {profile.loading || profile.error
       ? <div className="dialog-body"><RequestStatus resource={profile} /></div>
-      : <ProfileForm profile={profile.data} onSaved={onSaved} />}
+      : <AccountForm user={profile.data} onSaved={onSaved} />}
   </Dialog>
 }

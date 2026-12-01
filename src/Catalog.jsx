@@ -29,7 +29,7 @@ export function CountryMap({ country, onChange }) {
 export function RequestStatus({ resource }) {
   const { t } = useLocale()
   if (resource.error) return <div className="notice" role="alert">
-    {t.error} <button type="button" onClick={resource.retry}>{t.retry}</button>
+    {[502, 503].includes(resource.error) ? t.upstreamError : t.error} <button type="button" onClick={resource.retry}>{t.retry}</button>
   </div>
   return <p className="muted" role="status">{t.loading}</p>
 }
@@ -37,9 +37,9 @@ export function RequestStatus({ resource }) {
 export function Cover({ movie, className }) {
   const { t } = useLocale()
   const [missing, setMissing] = useState(false)
-  return missing
+  return missing || !movie.posterUrl
     ? <span className={className + ' cover-empty'}>{t.noCover}</span>
-    : <img className={className} src={'/poster/' + movie.id + '.webp'} alt=""
+    : <img className={className} src={movie.posterUrl} alt=""
         loading="lazy" onError={() => setMissing(true)} />
 }
 
@@ -53,8 +53,9 @@ export function MovieGrid({ movies, watchlist, onOpen, compact = false }) {
           aria-describedby={'meta-' + movie.id}>
           <Cover className="cover" movie={movie} />
           <span className="movie-title">{movie.title}</span>
-          <span className="movie-meta" id={'meta-' + movie.id}>{movie.year} · {movie.genre}
-            {!compact && ' · ' + (movie.providers.join(', ') || t.noProviders)}
+          <span className="movie-meta" id={'meta-' + movie.id}>{[movie.year, movie.genre].filter(Boolean).join(' · ')}
+            {!compact && (movie.providers.length > 0 || movie.source === 'demo') &&
+              ' · ' + (movie.providers.join(', ') || t.noProviders)}
           </span>
         </button>
         <button className="save-icon" aria-pressed={saved}

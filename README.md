@@ -1,10 +1,10 @@
 # StreamApp · Frontend
 
-Schlichter Streaming-Guide mit React und Vite. Über die Titelsuche findest du sechs Beispielfilme. Die Detailansicht zeigt die Anbieter im gewählten Land. Über das Plus am Cover merkst du dir einen Film auf diesem Gerät.
+Schlichter Streaming-Guide mit React und Vite. Die Titelsuche verwendet den TMDB-Katalog, wenn im Backend ein Read Access Token gesetzt ist. Ohne Token zeigt sie sechs Beispielfilme. Die Detailansicht zeigt die Anbieter im gewählten Land. Über das Plus am Cover merkst du dir einen Film auf diesem Gerät.
 
 ## Lokal starten
 
-Starte zuerst das [StreamApp-Backend](https://github.com/Carlshg/StreamApp-BackEnd) auf Port 8080. Öffne dann ein zweites Terminal in diesem Repo. Für beide Projekte eignet sich Node.js ab Version 24.
+Starte zuerst das [StreamApp-Backend](https://github.com/Carlshg/StreamApp-BackEnd) auf Port 8080. Öffne dann ein zweites Terminal in diesem Repo. Für das Frontend eignet sich Node.js ab Version 24. Das Backend benötigt ein JDK ab Version 21.
 
 ```sh
 npm ci
@@ -17,8 +17,8 @@ npm run dev
 
 - **Oberfläche** – `src/main.jsx` verbindet Katalog, Länderansicht und Watchlist. `Catalog.jsx` enthält die Filmkarten, `Dialogs.jsx` die Film- und Profilansicht.
 - **Lokalisierung** – Die UI-Texte stehen in `src/locales/de.json` und `en.json`. Beim ersten Besuch wird eine unterstützte Browsersprache übernommen, sonst Deutsch. Die manuelle Auswahl bleibt im Browser gespeichert. Die API erhält die Sprache separat vom Land und liefert übersetzte Filmdaten.
-- **Daten** – Die Watchlist verwendet stabile Film-IDs im lokalen Browserspeicher. Anzeigenamen speichert das Backend. Die lokalen Cover liegen unter `public/poster/<film-id>.webp`.
-- **Browsertests** – Bei laufendem Frontend und Backend einmal `npx playwright install chromium` ausführen, anschließend `npm run test:e2e`. Alternativ kann `CHROMIUM_PATH` auf einen installierten Chromium-Browser zeigen.
+- **Daten** – Die Watchlist verwendet stabile Film-IDs im lokalen Browserspeicher. Unter „Anmelden“ kannst du ein Konto erstellen, dich mit E-Mail und Passwort anmelden und wieder abmelden. Die Watchlist gehört weiterhin zum Browser. TMDB-Cover kommen vom Bilddienst. Die lokalen Democover liegen unter `public/poster/<film-id>.webp`.
+- **Browsertests** – Bei laufendem Frontend und Backend im Demomodus (ohne TMDB-Token) einmal `npx playwright install chromium` ausführen, anschließend `npm run test:e2e`. Alternativ kann `CHROMIUM_PATH` auf einen installierten Chromium-Browser zeigen.
 
 ## Bildquellen
 

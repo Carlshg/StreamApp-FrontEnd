@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 
 export async function request(url, options = {}) {
   const response = await fetch(url, options)
-  if (!response.ok) throw new Error('HTTP ' + response.status)
+  if (!response.ok) {
+    const error = new Error('HTTP ' + response.status)
+    error.status = response.status
+    throw error
+  }
   return response.status === 204 ? null : response.json()
 }
 
@@ -15,7 +19,7 @@ export function useResource(url) {
     request(url, { signal: controller.signal }).then(
       data => setResult({ url, attempt, data }),
       error => {
-        if (!controller.signal.aborted) setResult({ url, attempt, error: error.message })
+        if (!controller.signal.aborted) setResult({ url, attempt, error: error.status || true })
       },
     )
     return () => controller.abort()

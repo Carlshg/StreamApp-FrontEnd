@@ -30,15 +30,29 @@ test('Ländervorschau zählt eindeutige Filme und reagiert auf die Tastatur', as
   await expect(page.getByText('5 erfasste Filme')).toBeVisible()
 })
 
-test('Profil bleibt nach dem Neuladen erreichbar', async ({ page }) => {
+test('Konto anlegen, abmelden und erneut anmelden', async ({ page }) => {
+  const email = 'lena-' + crypto.randomUUID() + '@example.org'
   await page.goto('/')
-  await page.getByRole('button', { name: 'Profil', exact: true }).click()
-  await page.getByLabel('Anzeigename').fill('Lena')
-  await page.getByRole('button', { name: 'Profil speichern' }).click()
-  await expect(page.getByRole('button', { name: 'Lena', exact: true })).toBeVisible()
-  await page.reload()
+  await expect(page.locator('footer')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Konto erstellen' }).click()
+  await dialog.getByLabel('Anzeigename').fill('Lena')
+  await dialog.getByLabel('E-Mail-Adresse').fill(email)
+  await dialog.getByLabel('Passwort').fill('beispiel-2026')
+  await dialog.getByRole('button', { name: 'Konto erstellen' }).click()
   await page.getByRole('button', { name: 'Lena', exact: true }).click()
-  await expect(page.getByLabel('Anzeigename')).toHaveValue('Lena')
+  await dialog.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await dialog.getByLabel('E-Mail-Adresse').fill(email)
+  await dialog.getByLabel('Passwort').fill('falsches-passwort')
+  await dialog.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await dialog.getByLabel('Passwort').fill('beispiel-2026')
+  await dialog.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page.getByRole('button', { name: 'Lena' })).toBeVisible()
 })
 
 test('Sprache und Angebotsland sind unabhängig und die Watchlist behält denselben Film', async ({ page }) => {
