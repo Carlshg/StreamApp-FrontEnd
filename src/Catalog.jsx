@@ -1,17 +1,16 @@
 import { useId, useState } from 'react'
 import { useLocale } from './i18n'
 
-// Das Land bestimmt die Anbieter. Die Sprache kann ich getrennt davon wechseln.
-const countries = ['DE', 'AT', 'US']
-
 export function CountrySelect({ country, onChange }) {
-  const { t } = useLocale()
+  const { t, countries, countryName } = useLocale()
   const id = useId()
+  // Ein Klick auf die Karte kann schon vor dem Laden der Länderliste ein neues Land setzen.
+  const options = countries.includes(country) ? countries : [country, ...countries]
   return <div className="country-select">
     <label htmlFor={id}>{t.country}</label>
     <select id={id} value={country} onChange={event => onChange(event.target.value)}>
-      {countries.map(code =>
-        <option key={code} value={code}>{t[code]}</option>)}
+      {options.map(code =>
+        <option key={code} value={code}>{countryName(code)}</option>)}
     </select>
   </div>
 }

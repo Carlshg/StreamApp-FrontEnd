@@ -1,9 +1,14 @@
+import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { CountrySelect, Cover, RequestStatus, WatchButton } from './Catalog'
 import { useLocale } from './i18n'
 import { request, useResource } from './api'
+import Providers from './Providers'
 
-function Dialog({ title, children, onClose }) {
+// Die Länderumrisse und den Zoom erst laden, wenn der Film hier keinen Stream hat.
+const AvailabilityMap = dynamic(() => import('./AvailabilityMap'), { ssr: false })
+
+function Dialog({ title, children, onClose, className }) {
   const { t } = useLocale()
   const ref = useRef(null)
   useEffect(() => {
@@ -14,7 +19,7 @@ function Dialog({ title, children, onClose }) {
   }, [])
 
   // Klicks im inneren div sollen den Dialog offen lassen.
-  return <dialog ref={ref} aria-label={title} onCancel={onClose}
+  return <dialog ref={ref} className={className} aria-label={title} onCancel={onClose}
     onClick={event => { if (event.target === event.currentTarget) onClose() }}>
     <div>
       <button className="close" onClick={onClose} aria-label={t.close}>×</button>
@@ -27,28 +32,30 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
   const { t, lang } = useLocale()
   // Die Anbieter hole ich erst beim Öffnen. Ein Länderwechsel lädt sie gleich neu.
   const detail = useResource('/api/movies/' + encodeURIComponent(movie.id) + '?country=' + country + '&lang=' + lang)
-  return <Dialog title={movie.title} onClose={onClose}>
-    <Cover className="detail-cover" movie={movie} />
-    <div>
-      <p>{[movie.year, detail.data?.genre || movie.genre].filter(Boolean).join(' · ')}</p>
-      <h2>{movie.title}</h2>
-      <div className="row">
+  const countries = detail.data?.onDemandCountries
+  return <Dialog title={movie.title} onClose={onClose} className="movie-dialog">
+    <div className="row">
+      <Cover className="detail-cover" movie={movie} />
+      <div className="summary">
+        <h2>{movie.title}</h2>
+        <small>{[movie.year, detail.data?.genre || movie.genre].filter(Boolean).join(' · ')}</small>
         <WatchButton movie={movie} watchlist={watchlist} />
-        <CountrySelect country={country} onChange={onCountry} />
       </div>
-      {watchlist?.failed && <p role="alert">{t.watchError}</p>}
-      {detail.loading || detail.error ? <RequestStatus resource={detail} /> : <>
-        <p>{detail.data.description}</p>
-        <h3>{t.providers}</h3>
-        {/* Aus dem Schlüssel rent wird je nach Sprache „Leihe“ oder „Rent“. */}
-        {detail.data.offers.length ? <ul>
-          {detail.data.offers.map(offer => <li key={offer.provider + ':' + offer.kind}>
-            {offer.provider} · {t[offer.kind]}
-          </li>)}
-        </ul> : <p>{t.noOffers}</p>}
-        <small>{movie.source === 'tmdb' ? <>{t.availabilitySource} <a href="https://www.justwatch.com/">JustWatch</a> · {t.updated}</> : t.asOf} {new Date(detail.data.dataAsOf + 'T12:00:00Z').toLocaleDateString(lang, { timeZone: 'UTC' })}</small>
-      </>}
     </div>
+    {watchlist?.failed && <p role="alert">{t.watchError}</p>}
+    <p>{detail.data?.description || movie.description}</p>
+    <div className="row">
+      <h3>{t.providers}</h3>
+      <CountrySelect country={country} onChange={onCountry} />
+    </div>
+    {detail.loading || detail.error ? <RequestStatus resource={detail} /> : <>
+      <Providers movie={detail.data} country={country} />
+      {/* Kauf und Leihe bleiben oben verlinkt. Die Karte zeigt nur Abo und kostenlose Streams. */}
+      {countries && !countries.includes(country) && (countries.length
+        ? <AvailabilityMap countries={countries} onCountry={onCountry} />
+        : <p>{t.buyOnly}</p>)}
+      <small>{movie.source === 'tmdb' ? <>{t.availabilitySource} <a href="https://www.justwatch.com/">JustWatch</a> · {t.updated}</> : t.asOf} {new Date(detail.data.dataAsOf + 'T12:00:00Z').toLocaleDateString(lang, { timeZone: 'UTC' })}</small>
+    </>}
   </Dialog>
 }
 

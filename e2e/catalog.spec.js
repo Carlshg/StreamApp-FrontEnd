@@ -35,10 +35,77 @@ test('Gast kann suchen und das Land wechseln, auch mit alter Browser-Watchlist',
   await expect(page.locator('.movies li')).toHaveCount(1)
   await page.getByRole('button', { name: 'Blaue Stunde', exact: true }).click()
   const detail = page.getByRole('dialog')
-  await expect(detail.getByText('Netflix', { exact: false })).toBeVisible()
+  await expect(detail.getByRole('link', { name: 'Netflix' })).toHaveAttribute('href', 'https://www.netflix.com/search?q=Blaue%20Stunde')
+  await expect(detail.locator('svg')).toHaveCount(0)
   await detail.getByRole('combobox').selectOption('AT')
   await expect(detail.getByText(/Prime Video/)).toBeVisible()
   await expect(detail.getByRole('button', { name: /Watchlist/ })).toHaveCount(0)
+})
+
+test('Eine Leihe lässt die Karte sichtbar und ein Klick wechselt die Anbieter', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Nordgrat', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('link', { name: 'Prime Video' })).toHaveAttribute('href', 'https://www.primevideo.com/search?phrase=Nordgrat')
+  await expect(dialog.getByText('Leihe', { exact: true })).toBeVisible()
+  // Nur AT (Abo) und FR (kostenlos) zählen. Die beiden Leihländer bleiben grau.
+  const map = dialog.locator('svg')
+  await expect(map.locator('path.available')).toHaveCount(2)
+  await expect(map.locator('[data-country="AT"]')).toHaveClass('available')
+  const france = map.locator('[data-country="FR"]')
+  await expect(france).toHaveClass('available')
+
+  const width = (await map.boundingBox()).width
+  await dialog.getByRole('button', { name: 'Vergrößern' }).click()
+  await expect.poll(async () => (await map.boundingBox()).width).toBeGreaterThan(width * 1.4)
+  await france.hover()
+  await expect(dialog.getByRole('tooltip')).toHaveText('Frankreich')
+  await france.click()
+  // Der Film bleibt offen, das Land gilt auch nach dem Schließen des Dialogs.
+  await expect(dialog.getByRole('heading', { name: 'Nordgrat' })).toBeVisible()
+  await expect(dialog.getByRole('combobox')).toHaveValue('FR')
+  await expect(dialog.getByRole('link', { name: 'ARTE' })).toHaveAttribute('href', 'https://www.arte.tv/fr/search/?q=Nordgrat')
+  await expect(dialog.getByText('Kostenlos', { exact: true })).toBeVisible()
+  await expect(map).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Land', { exact: true })).toHaveValue('FR')
+})
+
+test('Bei reinem Kaufangebot ersetzt die Meldung die Karte', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Zwischen den Bäumen' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Nur als Kauf erhältlich', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'Apple TV' })).toHaveAttribute('href', 'https://tv.apple.com/de/search?term=Zwischen%20den%20B%C3%A4umen')
+  await expect(dialog.locator('svg')).toHaveCount(0)
+})
+
+test('Ohne lokalen Anbieter führt die Karte zum Angebot im Ausland', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Land', { exact: true }).selectOption('AT')
+  await page.getByRole('button', { name: 'Hinter den Dünen' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Für dieses Land sind keine Anbieter erfasst.')).toBeVisible()
+  // In Deutschland gibt es nur einen Kauf. Das einzige Land mit Abo sind die USA.
+  await expect(dialog.locator('path.available')).toHaveAttribute('data-country', 'US')
+  await dialog.getByRole('button', { name: 'USA', exact: true }).click()
+  await expect(dialog.getByRole('link', { name: 'Prime Video' })).toBeVisible()
+  await expect(dialog.locator('svg')).toHaveCount(0)
+})
+
+test('Auf dem Handy sind die Länder auch über ihren übersetzten Namen auswählbar', async ({ browser }) => {
+  const page = await browser.newPage({ locale: 'en-US', hasTouch: true, viewport: { width: 360, height: 800 } })
+  try {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'North Ridge' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('region', { name: 'On demand in other countries' })).toBeVisible()
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await dialog.getByRole('button', { name: 'Austria', exact: true }).tap()
+    await expect(dialog.getByText('Subscription', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('combobox')).toHaveValue('AT')
+    await expect(dialog.locator('svg')).toHaveCount(0)
+  } finally { await page.close() }
 })
 
 test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser', async ({ page, browser }) => {

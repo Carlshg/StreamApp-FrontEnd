@@ -27,10 +27,36 @@ input[type=search] { flex: 1 1 12rem; min-width: 0; padding: .25rem; }
 /* Titel und Jahr stehen untereinander und nutzen den Platz zwischen Cover und Button. */
 .summary { display: flex; flex: 1 1 10rem; flex-direction: column; align-items: flex-start; }
 .title { border: 0; padding: 0; background: none; color: #164b78; text-align: left; text-decoration: underline; }
+/* Lange Ländernamen sollen auf dem Handy die Seite nicht verbreitern. */
+.country-select { max-width: 100%; }
+.country-select select { width: 13rem; max-width: 100%; }
 small { color: #555; }
 dialog { width: min(26rem, 85vw); max-height: 85vh; border: 1px solid #888; }
 dialog::backdrop { background: rgb(0 0 0 / 30%); }
 .close { display: block; margin-inline-start: auto; }
-.detail-cover { max-width: 8rem; max-height: 8rem; object-fit: contain; }
+.movie-dialog { width: min(34rem, 85vw); overflow-wrap: anywhere; }
+.movie-dialog .close { float: right; }
+.movie-dialog h2, .movie-dialog h3 { margin: 0; }
+.movie-dialog .summary { gap: .35rem; }
+.detail-cover { max-width: 5rem; max-height: 6rem; object-fit: contain; }
+/* Mehrere Anbieter stehen nebeneinander, die Angebotsarten direkt unter dem jeweiligen Link. */
+.providers { list-style: none; padding: 0; gap: .7rem 1.5rem; }
+.providers li { display: flex; flex-direction: column; }
+.providers a, .availability a { color: #164b78; }
+
+/* Die blauen Länder und die Namen unter der Karte führen zum selben Film. */
+.availability { margin: 1rem 0 .4rem; }
+.map-tools { justify-content: space-between; margin-bottom: .4rem; }
+.map-tools button { min-width: 2rem; }
+.map-frame { position: relative; border: 1px solid #ccc; background: #f5f8fa; }
+.map-frame svg { width: 100%; height: auto; touch-action: none; }
+.map-frame path { fill: #cbd3d9; stroke: white; stroke-width: .8; cursor: pointer; }
+.map-frame .available { fill: #176397; stroke: #164b78; stroke-width: 1.5; }
+.map-frame path:hover { fill: #d89728; }
+.map-frame [role=tooltip] {
+  position: absolute; top: .4rem; left: .4rem; pointer-events: none;
+  background: white; border: 1px solid #bbb; padding: .1rem .4rem;
+}
+.available-countries { max-height: 5rem; overflow: auto; margin: .4rem 0; }
 .profile-form, .profile-form label { display: flex; flex-direction: column; gap: .4rem; }
 .profile-form .row, details { margin-top: 1rem; }
