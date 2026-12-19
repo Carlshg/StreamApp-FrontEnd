@@ -13,6 +13,8 @@ npm run dev
 
 Öffne [localhost:3000](http://localhost:3000). Next.js leitet `/api` an Spring Boot auf Port 8080 weiter. Der Browser verwendet für Anmeldung und Watchlist dieselbe Adresse wie für die Oberfläche. Bei abweichender Backend-Adresse setze `BACKEND_URL` vor dem Dev-Start oder vor dem Build.
 
+Sobald im Backend die Auth0-Domain eingetragen ist, erscheint unter **Anmelden** der Button **Social Login über Auth0**. Die Auswahl der Anbieter läuft über Auth0 Universal Login. Die Rückleitung geht an `http://localhost:3000/api/auth/callback/auth0`. Die [Auth0-Einstellungen im Backend](https://github.com/Carlshg/StreamApp-BackEnd#social-login-%C3%BCber-auth0) beschreiben die Einrichtung.
+
 Für den Produktionsmodus:
 
 ```sh

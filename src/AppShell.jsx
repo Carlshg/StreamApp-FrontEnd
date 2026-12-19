@@ -13,6 +13,8 @@ const GuideContext = createContext(null)
 export const useGuide = () => useContext(GuideContext)
 
 export function AppShell({ children }) {
+  const { t } = useLocale()
+  const [loginError, setLoginError] = useState('')
   // Über das Session-Cookie erkennt das Backend, wer gerade angemeldet ist.
   const profile = useResource('/api/users/me')
   const channel = useRef(null)
@@ -33,6 +35,17 @@ export function AppShell({ children }) {
     const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('streamapp-session') : null
     channel.current = updates
     if (updates) updates.onmessage = profile.retry
+    // Nach Auth0 kommt nur ein kurzer Status zurück. Beim Neuladen soll die Meldung verschwinden.
+    const url = new URL(window.location.href)
+    const login = url.searchParams.get('login')
+    if (login) {
+      url.searchParams.delete('login')
+      window.history.replaceState(window.history.state, '', url)
+      if (login === 'success') updates?.postMessage('changed')
+      else if (login === 'verify') setLoginError('socialVerify')
+      else if (login === 'conflict') setLoginError('socialConflict')
+      else setLoginError('socialError')
+    }
     // Beim Zurückblättern kann der Browser die komplette alte Seite aus dem Speicher holen.
     function restore(event) { if (event.persisted) profile.retry() }
     window.addEventListener('pageshow', restore)
@@ -40,12 +53,14 @@ export function AppShell({ children }) {
   }, [profile.retry])
 
   function accountChanged() {
+    setLoginError('')
     profile.retry()
     channel.current?.postMessage('changed')
   }
 
   // Wechselt die Konto-ID, setzt React über den key auch die alte Watchlist und offene Dialoge zurück.
   return <AccountShell key={profile.data?.id || 'guest'} profile={profile} accountChanged={accountChanged}>
+    {loginError && <p role="alert">{t[loginError]}</p>}
     {children}
   </AccountShell>
 }

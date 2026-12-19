@@ -23,6 +23,22 @@ async function logout(page) {
   await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveCount(0)
 }
 
+test('Social Login verwendet den Startlink des Backends und erklärt einen Kontokonflikt', async ({ page }) => {
+  // Für diesen Test spielen wir die Rückleitung von Auth0 direkt im Browser nach.
+  await page.route('**/api/auth/providers', route => route.fulfill({ json: { auth0: '/api/auth/authorize/auth0' } }))
+  await page.route('**/api/auth/authorize/auth0', route => route.fulfill({
+    status: 302, headers: { location: '/?login=conflict' },
+  }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  await page.getByRole('button', { name: 'Social Login über Auth0' }).click()
+  await expect(page.getByText(/Zu dieser E-Mail-Adresse gibt es schon ein Konto/)).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText(/Zu dieser E-Mail-Adresse gibt es schon ein Konto/)).toHaveCount(0)
+})
+
 test('Gast kann suchen und das Land wechseln, auch mit alter Browser-Watchlist', async ({ page }) => {
   // So sah die lokale Liste früher aus. Als Gast darf ich sie heute nicht mehr sehen.
   await page.addInitScript(() => localStorage.setItem('streamapp.watchlist.v1', '["blaue-stunde"]'))

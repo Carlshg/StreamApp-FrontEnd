@@ -62,6 +62,8 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
 // Anmelden, Registrieren und Umbenennen teilen sich das Formular.
 function AccountForm({ user, onSaved }) {
   const { t } = useLocale()
+  // Ohne eingerichtete Auth0-Domain bietet das Backend nur den lokalen Login an.
+  const providers = useResource(user ? null : '/api/auth/providers')
   const [mode, setMode] = useState('login')
   const [name, setName] = useState(user?.name || '')
   const [email, setEmail] = useState('')
@@ -75,8 +77,10 @@ function AccountForm({ user, onSaved }) {
     setBusy(true)
     setError('')
     try {
+      let logoutUrl
       if (action === 'logout') {
-        await request('/api/auth/session', { method: 'DELETE' })
+        const result = await request('/api/auth/session', { method: 'DELETE' })
+        logoutUrl = result?.logoutUrl
       } else {
         // Beim Umbenennen braucht das Backend nur den neuen Anzeigenamen.
         const data = user ? { name: name.trim() } : { email: email.trim(), password }
@@ -87,7 +91,9 @@ function AccountForm({ user, onSaved }) {
           body: JSON.stringify(data),
         })
       }
+      // Vor der Weiterleitung auch die anderen Tabs über die abgemeldete Sitzung informieren.
       onSaved()
+      if (logoutUrl) window.location.assign(logoutUrl)
     } catch (failure) {
       // Die Übersetzung kommt beim Anzeigen, deshalb speichere ich hier nur den Fehlerschlüssel.
       setError(failure.status === 401 ? 'wrongLogin' : failure.status === 409 ? 'emailInUse' : 'accountError')
@@ -121,6 +127,9 @@ function AccountForm({ user, onSaved }) {
           setError('')
         }}>{register ? t.login : t.register}</button>}
     </div>
+    {/* Bei Auth0 wähle ich den Anbieter aus. Das Passwortfeld hier gehört zum lokalen Login. */}
+    {providers.data?.auth0 && <button type="button" disabled={busy}
+      onClick={() => window.location.assign(providers.data.auth0)}>{t.socialLogin}</button>}
   </form>
 }
 
