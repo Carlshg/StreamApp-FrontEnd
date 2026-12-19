@@ -10,20 +10,24 @@ import { useLocale } from './i18n'
 export function MovieGuide({ showWatchlist = false }) {
   const { lang, t } = useLocale()
   const { user, watch, country, setCountry, query, setQuery } = useGuide()
+  // query ist der Text im Suchfeld, search der Begriff für die letzte gestartete Suche.
   const [search, setSearch] = useState(query)
   const [number, setNumber] = useState(1)
   const [selected, setSelected] = useState(null)
   const savedPage = showWatchlist && Boolean(user)
   const params = new URLSearchParams({ country, lang, q: search, page: number })
+  // Auf der Watchlist spare ich mir die zusätzliche Anfrage für den Katalog.
   const catalog = useResource(savedPage ? null : '/api/catalog?' + params)
   const resource = savedPage ? watch : catalog
   const movies = savedPage ? watch.data : catalog.data?.movies
 
   useEffect(() => {
+    // Erst nach einer kurzen Tipp-Pause suchen. Der nächste Buchstabe räumt den alten Timer weg.
     const timer = setTimeout(() => { setSearch(query.trim()); setNumber(1) }, 250)
     return () => clearTimeout(timer)
   }, [query])
 
+  // Ein anderes Land kann weniger Ergebnisseiten haben, also wieder bei Seite 1 anfangen.
   function chooseCountry(code) { setCountry(code); setNumber(1) }
 
   return <>
@@ -46,6 +50,7 @@ export function MovieGuide({ showWatchlist = false }) {
           <span>{number} / {catalog.data.pages}</span>
           <button disabled={number >= catalog.data.pages} onClick={() => setNumber(number + 1)}>{t.next}</button>
         </div>}
+        {/* Auch in der Watchlist können Filme von TMDB stehen. Die Anbieterangaben kommen von JustWatch. */}
         {(catalog.data?.source === 'tmdb' || movies.some(movie => movie.source === 'tmdb')) && <details>
           <summary>{t.sources}</summary>
           <a href="https://www.themoviedb.org/"><img src="/tmdb.svg" alt="TMDB" width="100" /></a>

@@ -8,10 +8,12 @@ function Dialog({ title, children, onClose }) {
   const ref = useRef(null)
   useEffect(() => {
     const dialog = ref.current
+    // Der Browser kümmert sich bei showModal um den Fokus und die Escape-Taste.
     dialog.showModal()
     return () => dialog.close()
   }, [])
 
+  // Klicks im inneren div sollen den Dialog offen lassen.
   return <dialog ref={ref} aria-label={title} onCancel={onClose}
     onClick={event => { if (event.target === event.currentTarget) onClose() }}>
     <div>
@@ -23,6 +25,7 @@ function Dialog({ title, children, onClose }) {
 
 export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
   const { t, lang } = useLocale()
+  // Die Anbieter hole ich erst beim Öffnen. Ein Länderwechsel lädt sie gleich neu.
   const detail = useResource('/api/movies/' + encodeURIComponent(movie.id) + '?country=' + country + '&lang=' + lang)
   return <Dialog title={movie.title} onClose={onClose}>
     <Cover className="detail-cover" movie={movie} />
@@ -37,6 +40,7 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
       {detail.loading || detail.error ? <RequestStatus resource={detail} /> : <>
         <p>{detail.data.description}</p>
         <h3>{t.providers}</h3>
+        {/* Aus dem Schlüssel rent wird je nach Sprache „Leihe“ oder „Rent“. */}
         {detail.data.offers.length ? <ul>
           {detail.data.offers.map(offer => <li key={offer.provider + ':' + offer.kind}>
             {offer.provider} · {t[offer.kind]}
@@ -48,6 +52,7 @@ export function MovieDialog({ movie, country, onCountry, watchlist, onClose }) {
   </Dialog>
 }
 
+// Anmelden, Registrieren und Umbenennen teilen sich das Formular.
 function AccountForm({ user, onSaved }) {
   const { t } = useLocale()
   const [mode, setMode] = useState('login')
@@ -66,6 +71,7 @@ function AccountForm({ user, onSaved }) {
       if (action === 'logout') {
         await request('/api/auth/session', { method: 'DELETE' })
       } else {
+        // Beim Umbenennen braucht das Backend nur den neuen Anzeigenamen.
         const data = user ? { name: name.trim() } : { email: email.trim(), password }
         if (register) data.name = name.trim()
         await request(user ? '/api/users/me' : '/api/auth/' + mode, {
@@ -76,6 +82,7 @@ function AccountForm({ user, onSaved }) {
       }
       onSaved()
     } catch (failure) {
+      // Die Übersetzung kommt beim Anzeigen, deshalb speichere ich hier nur den Fehlerschlüssel.
       setError(failure.status === 401 ? 'wrongLogin' : failure.status === 409 ? 'emailInUse' : 'accountError')
       setBusy(false)
     }

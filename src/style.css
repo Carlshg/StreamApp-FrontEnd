@@ -1,3 +1,4 @@
+/* Auf breiten Bildschirmen bleibt der Katalog als schmale Spalte in der Mitte. */
 body {
   max-width: 48rem;
   margin: auto;
@@ -8,6 +9,7 @@ body {
 button, input, select { font: inherit; }
 button, select { cursor: pointer; }
 h1 { font-size: 1.65rem; }
+/* Bei wenig Platz dürfen die Elemente in die nächste Zeile rutschen. */
 .row, .country-select, .movies li {
   display: flex;
   align-items: center;
@@ -15,12 +17,14 @@ h1 { font-size: 1.65rem; }
   gap: .6rem;
 }
 header { padding-bottom: .8rem; border-bottom: 1px solid #ccc; }
+/* Der freie Platz nach der Navigation schiebt Sprache und Konto nach rechts. */
 header nav { margin-right: auto; }
 a[aria-current] { color: inherit; font-weight: bold; }
 input[type=search] { flex: 1 1 12rem; min-width: 0; padding: .25rem; }
 .movies { list-style: none; padding: 0; }
 .movies li { padding: .6rem 0; border-top: 1px solid #ddd; }
 .thumb { width: 3.5rem; height: 4.5rem; object-fit: cover; font-size: .75rem; }
+/* Titel und Jahr stehen untereinander und nutzen den Platz zwischen Cover und Button. */
 .summary { display: flex; flex: 1 1 10rem; flex-direction: column; align-items: flex-start; }
 .title { border: 0; padding: 0; background: none; color: #164b78; text-align: left; text-decoration: underline; }
 small { color: #555; }

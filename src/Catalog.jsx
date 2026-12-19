@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useLocale } from './i18n'
 
+// Das Land bestimmt die Anbieter. Die Sprache kann ich getrennt davon wechseln.
 const countries = ['DE', 'AT', 'US']
 
 export function CountrySelect({ country, onChange }) {
@@ -17,6 +18,7 @@ export function CountrySelect({ country, onChange }) {
 
 export function RequestStatus({ resource }) {
   const { t } = useLocale()
+  // Bei 502 und 503 gibt es einen eigenen Hinweis zu den externen Filmdaten.
   if (resource.error) return <div role="alert">
     {[502, 503].includes(resource.error) ? t.upstreamError : t.error} <button type="button" onClick={resource.retry}>{t.retry}</button>
   </div>
@@ -26,6 +28,7 @@ export function RequestStatus({ resource }) {
 export function Cover({ movie, className }) {
   const { t } = useLocale()
   const [missing, setMissing] = useState(false)
+  // Der Platzhalter greift auch, wenn die Bildadresse da ist, aber das Laden fehlschlägt.
   return missing || !movie.posterUrl
     ? <span className={className}>{t.noCover}</span>
     : <img className={className} src={movie.posterUrl} alt=""
@@ -34,6 +37,7 @@ export function Cover({ movie, className }) {
 
 export function WatchButton({ movie, watchlist }) {
   const { t } = useLocale()
+  // Gäste bekommen keinen Merken-Button.
   if (!watchlist) return null
   const saved = watchlist.data?.some(item => item.id === movie.id)
   return <button type="button" disabled={!watchlist.data || watchlist.busy} aria-pressed={Boolean(saved)}
@@ -42,6 +46,7 @@ export function WatchButton({ movie, watchlist }) {
   </button>
 }
 
+// Katalog und Watchlist öffnen beim Klick auf den Titel denselben Filmdialog.
 export function MovieList({ movies, watchlist, onOpen }) {
   return <ul className="movies">
     {movies.map(movie => <li key={movie.id}>

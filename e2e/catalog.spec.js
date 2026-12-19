@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 const password = 'beispiel-2026'
+// Pro Registrierung eine frische Adresse, damit ich den Test mehrmals laufen lassen kann.
 const email = () => 'film-' + crypto.randomUUID() + '@example.org'
 
 async function account(page, address, create = false) {
@@ -23,6 +24,7 @@ async function logout(page) {
 }
 
 test('Gast kann suchen und das Land wechseln, auch mit alter Browser-Watchlist', async ({ page }) => {
+  // So sah die lokale Liste früher aus. Als Gast darf ich sie heute nicht mehr sehen.
   await page.addInitScript(() => localStorage.setItem('streamapp.watchlist.v1', '["blaue-stunde"]'))
   await page.goto('/#watchlist')
   await expect(page).toHaveURL(/\/watchlist$/)
@@ -48,10 +50,12 @@ test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser',
   await expect(page).toHaveURL(/\/watchlist$/)
   await expect(page.locator('.movies li')).toHaveCount(1)
   await logout(page)
+  // Gleicher Browser, anderes Konto. Der Film vom ersten Konto darf hier nicht auftauchen.
   await account(page, email(), true)
   await page.getByRole('link', { name: 'Watchlist' }).click()
   await expect(page.getByText('Deine Watchlist ist leer')).toBeVisible()
 
+  // Neuer Browserkontext ohne die bisherigen Cookies, diesmal mit Handybreite.
   const fresh = await browser.newContext({ locale: 'de-DE', viewport: { width: 360, height: 800 } })
   try {
     const next = await fresh.newPage()
@@ -72,6 +76,7 @@ test('Gespeicherte Filme folgen dem Konto im selben und in einem neuen Browser',
 })
 
 test('Direkte Seitenaufrufe übernehmen die gespeicherte Sprache ohne Hydrierungsfehler', async ({ page }) => {
+  // Fehler beim Start von React können schon auftreten, bevor die Seite fertig geladen hat.
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(() => localStorage.setItem('streamapp.lang', 'en'))

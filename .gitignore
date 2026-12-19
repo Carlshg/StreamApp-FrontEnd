@@ -1,4 +1,6 @@
+# Die Pakete und den Next-Build kann ich mit npm neu erstellen.
 node_modules/
 .next/
+# Die Berichte legt Playwright bei jedem Testlauf lokal an.
 test-results/
 playwright-report/
